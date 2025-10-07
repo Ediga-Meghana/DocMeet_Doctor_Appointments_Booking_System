@@ -1,14 +1,22 @@
+// Load environment variables first
+const path = require("path");
+require("dotenv").config({ path: path.join(__dirname, ".env") });
+
+console.log("Loaded MONGODB_URL:", process.env.MONGODB_URL); // ✅ Debug - remove after it works
+
 const express = require("express");
 const cors = require("cors");
 const connectDB = require("./config/MongoDB");
 const connectCloudinary = require("./config/Cloudinary");
-require("dotenv").config();
-const path = require("path");
+
+// ✅ Check environment variables
+if (!process.env.MONGODB_URL) {
+  console.error("❌ MONGODB_URL is undefined. Please check your .env file.");
+  process.exit(1);
+}
 
 const app = express();
 const PORT = process.env.PORT || 8080;
-
-const _dirname = path.resolve();
 
 // ✅ Middleware
 app.use(
@@ -24,55 +32,37 @@ app.use(express.json());
 connectDB();
 connectCloudinary();
 
-// ✅ Define Frontend & Admin Panel Paths
-const frontendPath = path.join(_dirname, "frontend", "dist");
-const adminPath = path.join(_dirname, "admin-panel", "dist");
+// ✅ Serve frontend and admin panel static files
+const frontendPath = path.join(__dirname, "frontend", "dist");
+const adminPath = path.join(__dirname, "admin-panel", "dist");
 
-// ✅ Serve Frontend Static Files with Correct MIME Types
 app.use(
   express.static(frontendPath, {
     setHeaders: (res, filePath) => {
-      if (filePath.endsWith(".css")) {
-        res.setHeader("Content-Type", "text/css");
-      }
-      if (filePath.endsWith(".js")) {
-        res.setHeader("Content-Type", "application/javascript; charset=UTF-8");
-      }
-      if (filePath.endsWith(".mjs")) {
-        res.setHeader("Content-Type", "application/javascript");
-      }
+      if (filePath.endsWith(".css")) res.setHeader("Content-Type", "text/css");
+      if (filePath.endsWith(".js")) res.setHeader("Content-Type", "application/javascript; charset=UTF-8");
+      if (filePath.endsWith(".mjs")) res.setHeader("Content-Type", "application/javascript");
     },
   })
 );
 
-// ✅ Serve Admin Panel Static Files with Correct MIME Types
 app.use(
   "/admin",
   express.static(adminPath, {
     setHeaders: (res, filePath) => {
-      if (filePath.endsWith(".css")) {
-        res.setHeader("Content-Type", "text/css");
-      }
-      if (filePath.endsWith(".js")) {
-        res.setHeader("Content-Type", "application/javascript; charset=UTF-8");
-      }
-      if (filePath.endsWith(".mjs")) {
-        res.setHeader("Content-Type", "application/javascript");
-      }
+      if (filePath.endsWith(".css")) res.setHeader("Content-Type", "text/css");
+      if (filePath.endsWith(".js")) res.setHeader("Content-Type", "application/javascript; charset=UTF-8");
+      if (filePath.endsWith(".mjs")) res.setHeader("Content-Type", "application/javascript");
     },
   })
 );
 
-// ✅ API Routes
-const adminRouter = require("./routes/adminRoutes");
-const doctorRouter = require("./routes/doctorRoutes");
-const userRouter = require("./routes/userRoutes");
+// ✅ API routes
+app.use("/api/admin", require("./routes/adminRoutes"));
+app.use("/api/doctor", require("./routes/doctorRoutes"));
+app.use("/api/user", require("./routes/userRoutes"));
 
-app.use("/api/admin", adminRouter);
-app.use("/api/doctor", doctorRouter);
-app.use("/api/user", userRouter);
-
-// ✅ Catch-All Routes (Frontend & Admin Panel)
+// ✅ Catch-all routes
 app.get("*", (req, res) => {
   if (req.originalUrl.startsWith("/admin")) {
     res.sendFile(path.join(adminPath, "index.html"));
@@ -81,7 +71,7 @@ app.get("*", (req, res) => {
   }
 });
 
-// ✅ Start Server
+// ✅ Start server
 app.listen(PORT, () => {
   console.log(`🚀 Server started on port ${PORT}`);
 });
